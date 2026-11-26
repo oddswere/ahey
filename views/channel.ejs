@@ -131,10 +131,12 @@
 					</section>
 
 					<section id="name" v-if="!callInitiated && !showExtraControls">
- <label class="field-label" for="myName">Ваше имя</label>
+ <label class="field-label" for="participant-name">Ваше имя</label>
 						<input
 							type="text"
-							id="myName" aria-label="Ваше имя"
+							id="participant-name" aria-label="Ваше имя"
+							name="participant-name"
+							autocomplete="name"
 							v-model="name"
 							v-on:keyup="updateName"
 							v-on:keyup.enter="initiateCall"
