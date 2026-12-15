@@ -180,7 +180,12 @@ window.initiateCall = () => {
 			// getUserMedia request could fail without ever sending the room join.
 			await App.ensureLocalMedia();
 			if (!isCurrentCall()) return;
-			const userData = { peerName: App.name, userAgent: App.userAgent, hasVideo: App.hasVideo };
+			const userData = {
+				peerName: App.name,
+				userAgent: App.userAgent,
+				audioEnabled: App.audioEnabled,
+				hasVideo: App.hasVideo,
+			};
 			socket.emit("join", { channel: App.channelId, userData });
 		} catch (error) {
 			console.error("Unable to prepare call media:", error);
@@ -213,7 +218,10 @@ window.initiateCall = () => {
 		addLocalTracksToPeer(peerConnection);
 		App.dataChannels[peer_id] = peerConnection.createDataChannel("ot__data_channel");
 		// Send the latest state after connection, including changes made during setup.
-		App.dataChannels[peer_id].onopen = () => App.publishVideoState();
+		App.dataChannels[peer_id].onopen = () => {
+			App.publishMediaState("audioEnabled", App.audioEnabled);
+			App.publishMediaState("hasVideo", App.hasVideo);
+		};
 
 		if (config.should_create_offer) {
 			setupOfferCreation(peerConnection, peer_id);

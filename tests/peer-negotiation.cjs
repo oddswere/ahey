@@ -9,7 +9,7 @@ function peerApp(kinds = []) {
  const tracks = kinds.map(kind => ({kind}));
  const app = {
   peers: {}, dataChannels: {}, localMediaStream: {getTracks: () => tracks},
-  publishVideoState() {},
+  publishMediaState() {},
  };
  class PeerConnection {
   constructor() {

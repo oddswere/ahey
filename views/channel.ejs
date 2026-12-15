@@ -47,7 +47,8 @@
 							</button>
 							<div class="meta">
 								{{peer.name}}
-								<i v-bind:class="'green icon-mic'" v-if="peer.isTalking"></i>
+								<i v-if="!peer.audioEnabled" class="icon-mic-off" role="img" aria-label="Микрофон выключен" title="Микрофон выключен"></i>
+								<i v-else-if="peer.isTalking" class="green icon-mic"></i>
 							</div>
 						</div>
 						<div class="video self">
@@ -61,7 +62,10 @@
 								muted
 								playsinline
 							></video>
-							<div class="meta">{{name}} (Вы)</div>
+							<div class="meta">
+								{{name}} (Вы)
+								<i v-if="!audioEnabled" class="icon-mic-off" role="img" aria-label="Микрофон выключен" title="Микрофон выключен"></i>
+							</div>
 						</div>
 					</div>
 				</section>

@@ -19,6 +19,7 @@ function videoApp() {
     Object.defineProperty(app, key, {get: () => value.value});
    }
    watch(() => app.hasVideo, options.watch.hasVideo.bind(app));
+   watch(() => app.audioEnabled, options.watch.audioEnabled.bind(app));
    return app;
   }}; }},
   window: {location: {pathname: '/one', search: ''}, localStorage: {}},
@@ -61,7 +62,7 @@ test('camera changes reach connected peers and refresh metadata for late joiners
  channel.readyState = 'open';
  channel.send = message => messages.push(JSON.parse(message));
  channel.onopen();
- assert.equal(messages.at(-1).message, true);
+ assert.ok(messages.some(({type, message}) => type === 'hasVideo' && message === true));
  app.videoEnabled = false;
  await nextTick();
  assert.equal(messages.at(-1).message, false);
@@ -72,6 +73,41 @@ test('camera changes reach connected peers and refresh metadata for late joiners
  assert.equal(app.peersArray[0].hasVideo, false);
  app.handleIncomingDataChannelMessage({peerId: 'other', type: 'peerName', message: 'Charlie'});
  assert.equal(app.nameInitial(app.peersArray[0].name), 'C');
+});
+
+test('microphone status follows mute changes before joining, during connection, and in the call', async () => {
+ const {app, context, events, handlers} = videoApp();
+ app.audioEnabled = false;
+ await nextTick();
+ app.callInitiated = true;
+ app.localMediaStream = {getTracks: () => []};
+ context.window.initiateCall();
+ await handlers.connect();
+ assert.equal(events.find(([type]) => type === 'join')[1].userData.audioEnabled, false);
+
+ handlers.addPeer({peer_id: 'other', channel: {other: {userData: {userAgent: 'test'}}}});
+ assert.equal(app.peersArray[0].audioEnabled, true, 'older clients have no mute flag');
+ const messages = [];
+ const channel = app.dataChannels.other;
+ channel.send = message => messages.push(JSON.parse(message));
+ app.audioEnabled = true;
+ await nextTick();
+ channel.readyState = 'open';
+ channel.onopen();
+ assert.ok(messages.some(({type, message}) => type === 'audioEnabled' && message === true));
+
+ const incoming = {};
+ app.peers.other.rtc.ondatachannel({channel: incoming});
+ for (const enabled of [false, true]) {
+  app.audioEnabled = enabled;
+  await nextTick();
+  assert.deepEqual(events.at(-1), ['updateUserData', {channel: 'one', key: 'audioEnabled', value: enabled}]);
+  const update = messages.at(-1);
+  assert.equal(update.type, 'audioEnabled');
+  assert.equal(update.message, enabled);
+  incoming.onmessage({data: JSON.stringify({...update, peerId:'other'})});
+  assert.equal(app.peersArray[0].audioEnabled, enabled);
+ }
 });
 
 test('screen sharing remains visible with camera off and returns to the avatar when stopped', async () => {

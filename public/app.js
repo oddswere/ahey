@@ -66,6 +66,7 @@ const App = Vue.createApp({
 					id: peer,
 					stream: this.peers[peer].stream,
 					name: this.peers[peer].data.peerName,
+					audioEnabled: this.peers[peer].data.audioEnabled !== false,
 					hasVideo: this.peers[peer].data.hasVideo !== false,
 					isTalking: this.peers[peer].data.isTalking,
 				}));
@@ -92,8 +93,11 @@ const App = Vue.createApp({
 		},
 	},
 	watch: {
-		hasVideo() {
-			this.publishVideoState();
+		audioEnabled(enabled) {
+			this.publishMediaState("audioEnabled", enabled);
+		},
+		hasVideo(visible) {
+			this.publishMediaState("hasVideo", visible);
 		},
 		expandedPeerId(peerId) {
 			document.body.classList.toggle("video-expanded", peerId !== null);
@@ -115,15 +119,11 @@ const App = Vue.createApp({
 		nameInitial(name) {
 			return Array.from((name || "").trim())[0]?.toUpperCase() || "?";
 		},
-		publishVideoState() {
+		publishMediaState(key, value) {
 			if (!this.callInitiated) return;
 			// Keep join metadata current for participants who arrive later.
-			window.signalingSocket?.emit("updateUserData", {
-				channel: this.channelId,
-				key: "hasVideo",
-				value: this.hasVideo,
-			});
-			this.sendDataMessage("hasVideo", this.hasVideo);
+			window.signalingSocket?.emit("updateUserData", { channel: this.channelId, key, value });
+			this.sendDataMessage(key, value);
 		},
 		startCallTimer({ channel, startedAt, serverNow }) {
 			if (!this.callInitiated || channel !== this.channelId) return;
@@ -683,9 +683,10 @@ const App = Vue.createApp({
 				case "peerName":
 					this.peers[dataMessage.peerId].data.peerName = dataMessage.message;
 					break;
+				case "audioEnabled":
 				case "hasVideo":
 					if (typeof dataMessage.message === "boolean") {
-						this.peers[dataMessage.peerId].data.hasVideo = dataMessage.message;
+						this.peers[dataMessage.peerId].data[dataMessage.type] = dataMessage.message;
 					}
 					break;
 				case "chat":
